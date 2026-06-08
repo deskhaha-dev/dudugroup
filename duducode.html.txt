@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>嘟嘟组密码本｜汉字移位加密</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            /* 浅粉绿基调：背景柔和粉绿 */
+            background: #cfebd9;  /* 浅绿粉彩倾向 */
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px 16px 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            max-width: 560px;
+            width: 100%;
+            background: #fffaf5;   /* 暖白粉感基底 */
+            border-radius: 40px;
+            box-shadow: 0 20px 35px -12px rgba(90, 70, 60, 0.2);
+            overflow: hidden;
+            border: 1px solid #d2e8da;
+        }
+        .header {
+            background: #b8d9c2;   /* 浅粉绿主色调 — 淡雅绿 */
+            padding: 24px 22px 20px;
+            color: #2d4a3b;
+            text-align: center;
+            border-bottom: 1px solid #d4eedb;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        /* 去掉韩文标签后只保留主标题 */
+        .header h1 span {
+            display: none;   /* 彻底隐藏旧的span标签，代码中原有span也不会显示 */
+        }
+        /* 如果有额外的sub行，保留简洁 */
+        .sub {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-top: 6px;
+            color: #2a5e48;
+        }
+        .content {
+            padding: 24px 22px 28px;
+            background: #fffaf5;
+        }
+        .key-section {
+            background: #f2f9f0;   /* 浅粉绿区域 */
+            border-radius: 28px;
+            padding: 12px 18px;
+            margin-bottom: 28px;
+            border: 1px solid #c8e0ce;
+        }
+        .key-label {
+            font-weight: 600;
+            color: #3a674f;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .key-input {
+            width: 100%;
+        }
+        .key-input input {
+            width: 100%;
+            border: 1px solid #ccddcf;
+            border-radius: 60px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            font-family: monospace;
+            background: white;
+            transition: 0.2s;
+        }
+        .key-input input:focus {
+            outline: none;
+            border-color: #86b399;
+            box-shadow: 0 0 0 3px rgba(134, 179, 153, 0.2);
+        }
+        .mode-group {
+            background: #f2f9f0;
+            border-radius: 28px;
+            padding: 6px 10px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 12px;
+        }
+        .mode-option {
+            flex: 1;
+            text-align: center;
+        }
+        .mode-option input {
+            display: none;
+        }
+        .mode-option label {
+            display: block;
+            background: #fffaf5;
+            padding: 10px 0;
+            border-radius: 60px;
+            font-weight: 500;
+            color: #4b6b57;
+            transition: 0.2s;
+            cursor: pointer;
+            border: 1px solid #d2e0cf;
+        }
+        .mode-option input:checked + label {
+            background: #b8d9c2;
+            color: #1f3d2e;
+            border-color: #9bc0a6;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .text-area-box textarea {
+            width: 100%;
+            border-radius: 28px;
+            border: 1.5px solid #dbeee1;
+            padding: 18px 20px;
+            font-size: 1rem;
+            line-height: 1.45;
+            font-family: 'Noto Sans CJK SC', monospace, system-ui;
+            background: #ffffff;
+            resize: vertical;
+        }
+        .text-area-box textarea:focus {
+            outline: none;
+            border-color: #9bc0a6;
+            box-shadow: 0 0 0 3px rgba(155, 192, 166, 0.2);
+        }
+        .action-btn button {
+            width: 100%;
+            background: #b4d5bd;   /* 粉绿色按钮 */
+            border: none;
+            padding: 16px 10px;
+            border-radius: 60px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d4a3b;
+            transition: all 0.1s ease;
+            cursor: pointer;
+            margin: 18px 0 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .action-btn button:active {
+            transform: scale(0.98);
+            background: #a1c4ab;
+        }
+        .helper-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .sec-btn {
+            flex: 1;
+            background: #eaf3e6;
+            border: 1px solid #cddecb;
+            padding: 12px 0;
+            border-radius: 60px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #2a5e48;
+            transition: 0.1s;
+        }
+        .sec-btn:active {
+            background: #d2e6d0;
+        }
+        .footer-note {
+            margin-top: 24px;
+            background: #f2f9ef;
+            border-radius: 24px;
+            padding: 12px 16px;
+            font-size: 0.75rem;
+            color: #55876b;
+            text-align: center;
+            border-left: 4px solid #b4d5bd;
+        }
+        .error-msg {
+            color: #c25137;
+            background: #ffe2dc;
+            border-radius: 60px;
+            padding: 10px 16px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        @media (max-width: 480px) {
+            .content { padding: 20px 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <h1>📘 嘟嘟组密码本</h1>
+        <div class="sub">汉字移位加密 · 其他字符原样保留</div>
+    </div>
+    <div class="content">
+        <div class="key-section">
+            <div class="key-label">🔐 共享密钥（必须正确填写）</div>
+            <div class="key-input">
+                <!-- 密钥框默认无任何内容，无占位提示文字，完全空白 -->
+                <input type="text" id="secretKey" placeholder="" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="mode-group">
+            <div class="mode-option">
+                <input type="radio" name="cipherMode" id="modeEncrypt" value="encrypt" checked>
+                <label for="modeEncrypt">🔒 加密 · 明文→密文</label>
+            </div>
+            <div class="mode-option">
+                <input type="radio" name="cipherMode" id="modeDecrypt" value="decrypt">
+                <label for="modeDecrypt">🔓 解密 · 密文→明文</label>
+            </div>
+        </div>
+
+        <div class="text-area-box">
+            <textarea id="mainText" rows="5" placeholder="✍️ 输入中文、英文、数字、符号……&#10;加密：普通文字 → 得到密文（汉字被移位，其他不变）&#10;解密：密文 → 还原原文"></textarea>
+        </div>
+
+        <div class="action-btn">
+            <button id="convertBtn">✨ 转化 ✨</button>
+        </div>
+
+        <div class="helper-buttons">
+            <button id="clearBtn">🗑️ 清空</button>
+            <button id="exampleBtn">📋 示例</button>
+            <button id="copyBtn">📎 复制结果</button>
+        </div>
+
+        <div class="footer-note">
+            💡 只对<strong>常用汉字（U+4E00~U+9FFF）</strong>进行循环移位，<strong>英文、数字、标点符号、空格</strong>均原样保留。<br>
+            🔑 必须输入正确的共享密钥 <strong>1218esther</strong> 才能执行转化。
+        </div>
+        <div id="errorMsg" style="display:none;" class="error-msg"></div>
+    </div>
+</div>
+
+<script>
+    // 汉字区间常量
+    const HAN_START = 0x4E00;
+    const HAN_END   = 0x9FFF;
+    const HAN_RANGE = HAN_END - HAN_START + 1;  // 20992
+
+    // 正确密钥
+    const CORRECT_KEY = "1218esther";
+
+    // DOM 元素
+    const textarea = document.getElementById('mainText');
+    const keyInput = document.getElementById('secretKey');
+    const convertBtn = document.getElementById('convertBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const exampleBtn = document.getElementById('exampleBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const modeEncrypt = document.getElementById('modeEncrypt');
+    const modeDecrypt = document.getElementById('modeDecrypt');
+    const errorDiv = document.getElementById('errorMsg');
+
+    function showError(msg, isError = true) {
+        errorDiv.style.display = 'block';
+        errorDiv.innerText = msg;
+        if (isError) {
+            errorDiv.style.background = '#ffe2dc';
+            errorDiv.style.color = '#c25137';
+        } else {
+            errorDiv.style.background = '#e2f3e4';
+            errorDiv.style.color = '#2c6e41';
+        }
+        setTimeout(() => {
+            errorDiv.style.display = 'none';
+        }, 2500);
+    }
+
+    // 密钥验证
+    function isKeyValid() {
+        const entered = keyInput.value;     // 不trim，因为密钥不含空白且严格匹配
+        if (entered === CORRECT_KEY) return true;
+        if (entered === "") {
+            showError("❌ 请输入共享密钥", true);
+        } else {
+            showError("❌ 密钥错误，无法转化", true);
+        }
+        return false;
+    }
+
+    // 基于密钥字符串计算固定偏移量（与之前逻辑保持一致，确保相同密钥得到相同偏移）
+    function getShiftOffset() {
+        let offset = 0;
+        for (let i = 0; i < CORRECT_KEY.length; i++) {
+            offset += CORRECT_KEY.charCodeAt(i);
+        }
+        offset = offset % HAN_RANGE;
+        if (offset === 0) offset = 3;
+        return offset;
+    }
+
+    // 核心移位函数：支持加密/解密，支持所有字符（只挪动汉字，其他原样）
+    function shiftChinese(text, isEncrypt) {
+        if (!text) return text;
+        const offsetValue = getShiftOffset();
+        const delta = isEncrypt ? offsetValue : -offsetValue;
+        let result = "";
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            const code = ch.charCodeAt(0);
+            if (code >= HAN_START && code <= HAN_END) {
+                let base = code - HAN_START;
+                let newBase = (base + delta) % HAN_RANGE;
+                if (newBase < 0) newBase += HAN_RANGE;
+                result += String.fromCharCode(HAN_START + newBase);
+            } else {
+                // 英文、数字、标点、符号、emoji 均原样保留
+                result += ch;
+            }
+        }
+        return result;
+    }
+
+    function performTransform() {
+        if (!isKeyValid()) return;
+        const inputText = textarea.value;
+        if (inputText === "") {
+            showError("⚠️ 文本框为空，请填写内容", false);
+            return;
+        }
+        const isEncrypt = modeEncrypt.checked;
+        const output = shiftChinese(inputText, isEncrypt);
+        textarea.value = output;
+        // 反馈动效
+        textarea.style.background = '#fef9ed';
+        setTimeout(() => { textarea.style.background = '#ffffff'; }, 150);
+    }
+
+    function clearText() {
+        textarea.value = '';
+        textarea.focus();
+    }
+
+    function loadExample() {
+        if (!isKeyValid()) return;
+        const isEncrypt = modeEncrypt.checked;
+        if (isEncrypt) {
+            textarea.value = '你好嘟嘟组，今天密码本真有用！\n支持英文: Hello 123 !@# 符号：~！￥%……&*（）';
+        } else {
+            // 解密模式展示预加密的密文（基于密钥1218esther，偏移量固定）
+            // 为了体验，使用正确加密上述明文得到密文示例
+            const samplePlain = '你好嘟嘟组，今天密码本真有用！\n支持英文: Hello 123 !@# 符号：~！￥%……&*（）';
+            const cipher = shiftChinese(samplePlain, true);
+            textarea.value = cipher;
+        }
+    }
+
+    function copyResult() {
+        const toCopy = textarea.value;
+        if (!toCopy) {
+            showError("没有内容可复制", false);
+            return;
+        }
+        navigator.clipboard.writeText(toCopy).then(() => {
+            const original = copyBtn.innerText;
+            copyBtn.innerText = '✅ 已复制';
+            setTimeout(() => { copyBtn.innerText = original; }, 1000);
+        }).catch(() => {
+            showError("复制失败，手动复制吧", true);
+        });
+    }
+
+    // 事件绑定
+    convertBtn.addEventListener('click', performTransform);
+    clearBtn.addEventListener('click', clearText);
+    exampleBtn.addEventListener('click', loadExample);
+    copyBtn.addEventListener('click', copyResult);
+    
+    // 模式切换轻反馈
+    const radios = [modeEncrypt, modeDecrypt];
+    radios.forEach(r => {
+        r.addEventListener('change', () => {
+            if (keyInput.value.trim() !== CORRECT_KEY) return;
+            convertBtn.style.transform = 'scale(0.98)';
+            setTimeout(() => { convertBtn.style.transform = ''; }, 100);
+        });
+    });
+    
+    // 确保密钥框无默认填充 (已经在HTML中去掉placeholder)
+    // 另确保初始无任何预置文本
+    keyInput.value = "";
+</script>
+</body>
+</html>
